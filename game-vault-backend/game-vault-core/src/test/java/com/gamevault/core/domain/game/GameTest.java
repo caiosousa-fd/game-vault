@@ -1,7 +1,7 @@
 package com.gamevault.core.domain.game;
 
 import com.gamevault.core.domain.common.AcquisitionDetails;
-import com.gamevault.core.domain.common.AcquisitionType;
+import com.gamevault.core.domain.common.ItemCondition;
 import com.gamevault.core.domain.common.ItemRegion;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -16,14 +16,9 @@ class GameTest {
     private static final UUID VALID_ID = UUID.randomUUID();
     private static final UUID VALID_PLATFORM_ID = UUID.randomUUID();
     private static final GameMetadata VALID_METADATA = new GameMetadata(ItemRegion.PAL, null, null, null);
-    private static final GameCopy VALID_COPY = new PhysicalGameCopy(null, false, false);
+    private static final GameCopy VALID_COPY = new PhysicalGameCopy(ItemCondition.GOOD, false, false);
     private static final GameStatus VALID_STATUS = GameStatus.BACKLOG;
-    private static final AcquisitionDetails VALID_ACQUISITION_DETAILS = new AcquisitionDetails(
-            AcquisitionType.UNKNOWN,
-            null,
-            null,
-            null
-    );
+    private static final AcquisitionDetails VALID_ACQUISITION_DETAILS = AcquisitionDetails.unknown();
 
     @ParameterizedTest
     @MethodSource("nullFieldArguments")

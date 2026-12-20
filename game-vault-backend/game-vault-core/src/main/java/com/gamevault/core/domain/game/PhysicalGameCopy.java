@@ -1,9 +1,10 @@
 package com.gamevault.core.domain.game;
 
 import com.gamevault.core.domain.common.ItemCondition;
+import lombok.NonNull;
 
 public record PhysicalGameCopy(
-        ItemCondition condition,
+        @NonNull ItemCondition condition,
         boolean hasBox,
         boolean hasManual
 ) implements GameCopy {

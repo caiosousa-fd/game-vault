@@ -1,6 +1,6 @@
 package com.gamevault.core.domain.game;
 
-public final class DigitalGameCopy implements GameCopy {
+public record DigitalGameCopy() implements GameCopy {
 
     @Override
     public GameFormat format() {
