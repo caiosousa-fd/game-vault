@@ -87,7 +87,8 @@ components:
         detail: One or more fields are invalid.
         errors:
           title: must not be blank
-          purchasePrice: must be greater than or equal to zero
+          acquisition.price.amount: must be greater than or equal to zero
+          condition: required for physical copies
 
     GameNotFound:
       value:

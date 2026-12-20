@@ -42,7 +42,9 @@ post:
   tags:
     - games
   summary: Add a game
-  description: Adds a game copy to the collection.
+  description: |
+    Create a distinct copy, even if the title and platform are already present.
+    Location points to the resource identified by the response body id.
   operationId: addGame
   requestBody:
     required: true
@@ -56,8 +58,25 @@ post:
           digitalGame:
             $ref: '../requests/games.yaml#/components/examples/DigitalGameRequest'
   responses:
-    '200':
-      description: Game added.
+    '201':
+      description: Game copy created.
+      headers:
+        Location:
+          required: true
+          description: URI of the new copy.
+          schema:
+            type: string
+            format: uri-reference
+          example: /games/e89ea45b-904f-44ed-8d1d-5a5d691d348a
+      content:
+        application/json:
+          schema:
+            $ref: '../responses/games.yaml#/components/schemas/GameDetails'
+          examples:
+            physicalPurchase:
+              $ref: '../responses/games.yaml#/components/examples/GameDetails'
+            digitalGift:
+              $ref: '../responses/games.yaml#/components/examples/DigitalGameDetails'
     '400':
       $ref: '../exceptions/exceptions.yaml#/components/responses/BadRequest'
     '404':
