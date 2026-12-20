@@ -104,3 +104,29 @@ components:
           type: GIFTED
         coverUrl: null
         notes: null
+
+    TradedGameRequest:
+      value:
+        title: LittleBigPlanet
+        platformId: a32c65c0-6459-4a87-9640-2ea9bbbc26ac
+        region: PAL
+        format: PHYSICAL
+        condition: GOOD
+        hasBox: true
+        hasManual: false
+        status: PLAYING
+        acquisition:
+          type: TRADED
+
+    UnknownGameRequest:
+      value:
+        title: LittleBigPlanet
+        platformId: a32c65c0-6459-4a87-9640-2ea9bbbc26ac
+        region: PAL
+        format: PHYSICAL
+        condition: GOOD
+        hasBox: true
+        hasManual: false
+        status: PLAYING
+        acquisition:
+          type: UNKNOWN

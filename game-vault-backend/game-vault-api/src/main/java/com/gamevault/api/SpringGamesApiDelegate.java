@@ -34,6 +34,7 @@ import java.util.UUID;
  */
 @Service
 public class SpringGamesApiDelegate implements GamesApiDelegate {
+    private static final OffsetDateTime SAMPLE_CREATED_AT = OffsetDateTime.parse("2026-08-22T10:15:30Z");
     private static final UUID SAMPLE_ID = UUID.fromString("e89ea45b-904f-44ed-8d1d-5a5d691d348a");
     private static final int DEFAULT_PAGE_SIZE = 20;
 
@@ -78,11 +79,15 @@ public class SpringGamesApiDelegate implements GamesApiDelegate {
         return ResponseEntity.noContent().build();
     }
 
-    @Override
-    public ResponseEntity<GameDetails> getGame(UUID id) {
+    private void requireSampleCopy(UUID id) {
         if (!SAMPLE_ID.equals(id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No game exists with the supplied identifier.");
         }
+    }
+
+    @Override
+    public ResponseEntity<GameDetails> getGame(UUID id) {
+        requireSampleCopy(id);
         return ResponseEntity.ok(new GameDetails()
                 .id(id)
                 .title("LittleBigPlanet")
@@ -100,8 +105,8 @@ public class SpringGamesApiDelegate implements GamesApiDelegate {
                         .price(new Money().amount(new BigDecimal("8.50")).currency("EUR")))
                 .coverUrl("https://example.com/covers/littlebigplanet.jpg")
                 .notes("Portuguese cover")
-                .createdAt(OffsetDateTime.parse("2026-08-22T10:15:30Z"))
-                .updatedAt(OffsetDateTime.parse("2026-08-22T10:15:30Z")));
+                .createdAt(SAMPLE_CREATED_AT)
+                .updatedAt(SAMPLE_CREATED_AT));
     }
 
     @Override
@@ -130,28 +135,8 @@ public class SpringGamesApiDelegate implements GamesApiDelegate {
     }
 
     @Override
-    public ResponseEntity<GameDetails> updateGame(UUID id, GameUpsertRequest gameUpsertRequest) {
-        GameDetails game = new GameDetails()
-                .id(id)
-                .title("The Legend of Zelda: Ocarina of Time")
-                .platform(new PlatformSummary()
-                        .id(UUID.fromString("11111111-1111-1111-1111-111111111111"))
-                        .name("Nintendo 64"))
-                .edition("Player's Choice")
-                .region(Region.PAL)
-                .format(GameFormat.PHYSICAL)
-                .condition(ItemCondition.GOOD)
-                .hasBox(true)
-                .hasManual(true)
-                .status(GameStatus.COMPLETED)
-                .acquisition(new AcquisitionDetails()
-                        .type(AcquisitionType.PURCHASED)
-                        .acquiredAt(LocalDate.parse("2001-03-15"))
-                        .price(new Money().amount(new BigDecimal("29.99")).currency("EUR")))
-                .coverUrl("https://example.com/covers/zelda-oot.jpg")
-                .notes("Complete in box, cartridge in excellent working order.")
-                .createdAt(OffsetDateTime.parse("2024-01-23T04:56:07Z"))
-                .updatedAt(OffsetDateTime.parse("2024-01-23T04:56:07Z"));
-        return ResponseEntity.ok(game);
+    public ResponseEntity<GameDetails> updateGame(UUID id, GameUpsertRequest request) {
+        requireSampleCopy(id);
+        return ResponseEntity.ok(toDetails(id, request, SAMPLE_CREATED_AT));
     }
 }
