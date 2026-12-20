@@ -4,21 +4,33 @@ components:
       type: object
       additionalProperties: false
       description: |
-        For physical games, condition, hasBox, and hasManual are required.
-        For digital games, condition must be null or omitted and hasBox and
-        hasManual must be false. Currency is required when purchasePrice is
-        supplied.
+        A physical copy requires condition and explicit box and manual flags.
+        For digital copies omit condition or use null. Omitted flags become false.
+      if:
+        properties:
+          format: {const: PHYSICAL}
+      then:
+        required: [condition, hasBox, hasManual]
+        properties:
+          condition: {type: string}
+      else:
+        properties:
+          condition: {type: 'null'}
+          hasBox: {const: false}
+          hasManual: {const: false}
       required:
         - title
         - platformId
         - region
         - format
         - status
+        - acquisition
       properties:
         title:
           type: string
           minLength: 1
           maxLength: 200
+          pattern: '^[\s\S]*\S[\s\S]*$'
         platformId:
           type: string
           format: uuid
@@ -27,6 +39,7 @@ components:
             - string
             - 'null'
           maxLength: 100
+          pattern: '^[\s\S]*\S[\s\S]*$'
         region:
           $ref: '../common/common.yaml#/components/schemas/Region'
         format:
@@ -37,29 +50,12 @@ components:
             - type: 'null'
         hasBox:
           type: boolean
-          default: false
         hasManual:
           type: boolean
-          default: false
         status:
           $ref: '../common/common.yaml#/components/schemas/GameStatus'
-        purchaseDate:
-          type:
-            - string
-            - 'null'
-          format: date
-          description: Must not be in the future.
-        purchasePrice:
-          type:
-            - number
-            - 'null'
-          minimum: 0
-          multipleOf: 0.01
-        currency:
-          type: string
-          pattern: '^[A-Z]{3}$'
-          default: EUR
-          example: EUR
+        acquisition:
+          $ref: '../common/common.yaml#/components/schemas/AcquisitionDetails'
         coverUrl:
           type:
             - string
@@ -84,9 +80,12 @@ components:
         hasBox: true
         hasManual: true
         status: COMPLETED
-        purchaseDate: '2026-07-18'
-        purchasePrice: 8.50
-        currency: EUR
+        acquisition:
+          type: PURCHASED
+          acquiredAt: '2026-07-18'
+          price:
+            amount: 8.50
+            currency: EUR
         coverUrl: https://example.com/covers/littlebigplanet.jpg
         notes: Portuguese cover
 
@@ -101,8 +100,7 @@ components:
         hasBox: false
         hasManual: false
         status: BACKLOG
-        purchaseDate: '2026-08-01'
-        purchasePrice: 12.49
-        currency: EUR
-        coverUrl: https://example.com/covers/hades.jpg
+        acquisition:
+          type: GIFTED
+        coverUrl: null
         notes: null

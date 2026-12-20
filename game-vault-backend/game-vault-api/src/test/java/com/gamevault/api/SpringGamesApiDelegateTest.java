@@ -1,5 +1,7 @@
 package com.gamevault.api;
 
+import com.gamevault.api.openapi.model.AcquisitionDetails;
+import com.gamevault.api.openapi.model.AcquisitionType;
 import com.gamevault.api.openapi.model.GameDetails;
 import com.gamevault.api.openapi.model.GameFormat;
 import com.gamevault.api.openapi.model.GameStatus;
@@ -28,11 +30,19 @@ class SpringGamesApiDelegateTest {
     private SpringGamesApiDelegate delegate;
 
     @Test
-    void shouldReturnOkWhenAddingGame() {
-        ResponseEntity<Void> response = delegate.addGame(new GameUpsertRequest());
+    void shouldReturnLocationOfNewCopy() {
+        GameUpsertRequest request = new GameUpsertRequest()
+                .title("Hades")
+                .platformId(UUID.fromString("714ef6d3-d26f-4a2f-9013-b9a409370bf5"))
+                .format(GameFormat.DIGITAL)
+                .status(GameStatus.BACKLOG)
+                .region(Region.REGION_FREE)
+                .acquisition(new AcquisitionDetails().type(AcquisitionType.GIFTED));
+        ResponseEntity<GameDetails> response = delegate.addGame(request);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isNull();
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(response.getHeaders().getLocation()).hasToString("/games/" + response.getBody().getId());
+        assertThat(delegate.addGame(request).getBody().getId()).isNotEqualTo(response.getBody().getId());
     }
 
     @Test

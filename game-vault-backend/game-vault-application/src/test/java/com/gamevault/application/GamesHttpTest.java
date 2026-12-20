@@ -4,14 +4,29 @@ import com.gamevault.api.GamesProblemHandler;
 import com.gamevault.api.SpringGamesApiDelegate;
 import com.gamevault.api.openapi.GamesApiController;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class GamesHttpTest {
+    private static final String DIGITAL = """
+            {
+              "title": "Hades",
+              "platformId": "714ef6d3-d26f-4a2f-9013-b9a409370bf5",
+              "region": "REGION_FREE",
+              "format": "DIGITAL",
+              "status": "BACKLOG",
+              "acquisition": {"type": "GIFTED"}
+            }
+            """;
+
     private final MockMvc mvc = MockMvcBuilders
             .standaloneSetup(new GamesApiController(new SpringGamesApiDelegate()))
             .setControllerAdvice(new GamesProblemHandler())
@@ -60,5 +75,54 @@ class GamesHttpTest {
                 .andExpect(jsonPath("$.instance").value(path))
                 .andExpect(jsonPath("$.type").exists())
                 .andExpect(jsonPath("$.detail").exists());
+    }
+
+    @Test
+    void shouldCreateDigitalGift() throws Exception {
+        MvcResult result = mvc.perform(post("/games").contentType(MediaType.APPLICATION_JSON).content(DIGITAL))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.hasBox").value(false))
+                .andExpect(jsonPath("$.hasManual").value(false))
+                .andExpect(jsonPath("$.acquisition.type").value("GIFTED"))
+                .andExpect(jsonPath("$.platform.name").value("Nintendo Switch"))
+                .andReturn();
+        String id = com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.id");
+        assertThat(result.getResponse().getHeader("Location")).isEqualTo("/games/" + id);
+    }
+
+    @Test
+    void shouldReportMissingPhysicalFieldsAndPrice() throws Exception {
+        String body = DIGITAL.replace("DIGITAL", "PHYSICAL").replace("GIFTED", "PURCHASED");
+        mvc.perform(post("/games").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.condition").exists())
+                .andExpect(jsonPath("$.errors.hasBox").exists())
+                .andExpect(jsonPath("$.errors.hasManual").exists())
+                .andExpect(jsonPath("$.errors['acquisition.price']").exists());
+    }
+
+    @Test
+    void shouldRejectBlankTitle() throws Exception {
+        mvc.perform(post("/games").contentType(MediaType.APPLICATION_JSON).content(DIGITAL.replace("Hades", " ")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.title").exists());
+    }
+
+    @Test
+    void shouldAcceptPhysicalPurchaseWithExplicitFalseFlags() throws Exception {
+        String body = """
+                {
+                  "title": "Hades",
+                  "platformId": "714ef6d3-d26f-4a2f-9013-b9a409370bf5",
+                  "format": "PHYSICAL", "region": "PAL", "status": "PLAYING",
+                  "condition": "GOOD", "hasBox": false, "hasManual": false,
+                  "coverUrl": "https://example.com/cover.jpg",
+                  "acquisition": {"type": "PURCHASED", "price": {"amount": 12.49, "currency": "EUR"}}
+                }
+                """;
+        mvc.perform(post("/games").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.hasBox").value(false))
+                .andExpect(jsonPath("$.acquisition.price.amount").value(12.49));
     }
 }
