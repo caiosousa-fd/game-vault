@@ -28,6 +28,7 @@ import java.util.UUID;
  */
 @Service
 public class SpringGamesApiDelegate implements GamesApiDelegate {
+    private static final int DEFAULT_PAGE_SIZE = 20;
 
     @Override
     public ResponseEntity<Void> addGame(GameUpsertRequest gameUpsertRequest) {
@@ -60,11 +61,11 @@ public class SpringGamesApiDelegate implements GamesApiDelegate {
     ) {
         GameSummaryPage response = new GameSummaryPage()
                 .content(Collections.emptyList())
-                .page(1)
-                .size(1)
+                .page(page.orElse(0))
+                .size(size.orElse(DEFAULT_PAGE_SIZE))
                 .totalElements(0L)
-                .totalPages(1)
-                .first(true)
+                .totalPages(0)
+                .first(page.orElse(0) == 0)
                 .last(true);
         return ResponseEntity.ok(response);
     }
