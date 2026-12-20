@@ -31,13 +31,7 @@ class SpringGamesApiDelegateTest {
 
     @Test
     void shouldReturnLocationOfNewCopy() {
-        GameUpsertRequest request = new GameUpsertRequest()
-                .title("Hades")
-                .platformId(UUID.fromString("714ef6d3-d26f-4a2f-9013-b9a409370bf5"))
-                .format(GameFormat.DIGITAL)
-                .status(GameStatus.BACKLOG)
-                .region(Region.REGION_FREE)
-                .acquisition(new AcquisitionDetails().type(AcquisitionType.GIFTED));
+        GameUpsertRequest request = digitalGift();
         ResponseEntity<GameDetails> response = delegate.addGame(request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
@@ -106,41 +100,32 @@ class SpringGamesApiDelegateTest {
         assertThat(page.getLast()).isTrue();
     }
 
+    private GameUpsertRequest digitalGift() {
+        return new GameUpsertRequest()
+                .title("Hades")
+                .platformId(UUID.fromString("714ef6d3-d26f-4a2f-9013-b9a409370bf5"))
+                .format(GameFormat.DIGITAL)
+                .status(GameStatus.BACKLOG)
+                .region(Region.REGION_FREE)
+                .acquisition(new AcquisitionDetails().type(AcquisitionType.GIFTED));
+    }
+
     @Test
-    void shouldReturnOkWhenUpdatingGame() {
-        ResponseEntity<GameDetails> response = delegate.updateGame(UUID.randomUUID(), new GameUpsertRequest());
+    void shouldReplaceEditableFieldsAndKeepIdentity() {
+        UUID id = UUID.fromString("e89ea45b-904f-44ed-8d1d-5a5d691d348a");
+        GameDetails before = delegate.getGame(id).getBody();
+        ResponseEntity<GameDetails> response = delegate.updateGame(id, digitalGift());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isNotNull();
-    }
-
-    @Test
-    void shouldEchoRequestedIdWhenUpdatingGame() {
-        UUID id = UUID.randomUUID();
-
-        GameDetails game = delegate.updateGame(id, new GameUpsertRequest()).getBody();
-
-        assertThat(game).isNotNull();
+        GameDetails game = response.getBody();
         assertThat(game.getId()).isEqualTo(id);
-    }
-
-    @Test
-    void shouldReturnSampleGameDetailsWhenUpdatingGame() {
-        UUID id = UUID.randomUUID();
-
-        GameDetails game = delegate.updateGame(id, new GameUpsertRequest()).getBody();
-
-        assertThat(game).isNotNull();
-        assertThat(game.getTitle()).isEqualTo("The Legend of Zelda: Ocarina of Time");
-        assertThat(game.getPlatform()).isNotNull();
-        assertThat(game.getPlatform().getName()).isEqualTo("Nintendo 64");
-        assertThat(game.getEdition()).isEqualTo("Player's Choice");
-        assertThat(game.getRegion()).isEqualTo(Region.PAL);
-        assertThat(game.getFormat()).isEqualTo(GameFormat.PHYSICAL);
-        assertThat(game.getCondition()).isEqualTo(ItemCondition.GOOD);
-        assertThat(game.getHasBox()).isTrue();
-        assertThat(game.getHasManual()).isTrue();
-        assertThat(game.getStatus()).isEqualTo(GameStatus.COMPLETED);
-        assertThat(game.getAcquisition().getPrice().getCurrency()).isEqualTo("EUR");
+        assertThat(game.getCreatedAt()).isEqualTo(before.getCreatedAt());
+        assertThat(game.getTitle()).isEqualTo("Hades");
+        assertThat(game.getEdition()).isNull();
+        assertThat(game.getCondition()).isNull();
+        assertThat(game.getNotes()).isNull();
+        assertThat(game.getHasBox()).isFalse();
+        assertThat(game.getHasManual()).isFalse();
+        assertThat(game.getAcquisition().getPrice()).isNull();
     }
 }
