@@ -72,6 +72,19 @@ components:
 
     GameDetails:
       type: object
+      if:
+        properties:
+          format: {const: PHYSICAL}
+      then:
+        required: [condition]
+        properties:
+          condition: {type: string}
+      else:
+        required: [condition]
+        properties:
+          condition: {type: 'null'}
+          hasBox: {const: false}
+          hasManual: {const: false}
       additionalProperties: false
       required:
         - id
@@ -82,7 +95,7 @@ components:
         - hasBox
         - hasManual
         - status
-        - currency
+        - acquisition
         - createdAt
         - updatedAt
       properties:
@@ -117,22 +130,8 @@ components:
           description: Always false for digital games.
         status:
           $ref: '../common/common.yaml#/components/schemas/GameStatus'
-        purchaseDate:
-          type:
-            - string
-            - 'null'
-          format: date
-        purchasePrice:
-          type:
-            - number
-            - 'null'
-          minimum: 0
-          multipleOf: 0.01
-        currency:
-          type: string
-          pattern: '^[A-Z]{3}$'
-          default: EUR
-          example: EUR
+        acquisition:
+          $ref: '../common/common.yaml#/components/schemas/AcquisitionDetails'
         coverUrl:
           type:
             - string
@@ -195,10 +194,31 @@ components:
         hasBox: true
         hasManual: true
         status: COMPLETED
-        purchaseDate: '2026-07-18'
-        purchasePrice: 8.50
-        currency: EUR
+        acquisition:
+          type: PURCHASED
+          acquiredAt: '2026-07-18'
+          price:
+            amount: 8.50
+            currency: EUR
         coverUrl: https://example.com/covers/littlebigplanet.jpg
         notes: Portuguese cover
+        createdAt: '2026-08-22T10:15:30Z'
+        updatedAt: '2026-08-22T10:15:30Z'
+
+    DigitalGameDetails:
+      value:
+        id: 8fb9194a-904f-44ed-8d1d-5a5d691d348a
+        title: Hades
+        platform:
+          id: 714ef6d3-d26f-4a2f-9013-b9a409370bf5
+          name: Nintendo Switch
+        region: REGION_FREE
+        format: DIGITAL
+        condition: null
+        hasBox: false
+        hasManual: false
+        status: BACKLOG
+        acquisition:
+          type: GIFTED
         createdAt: '2026-08-22T10:15:30Z'
         updatedAt: '2026-08-22T10:15:30Z'

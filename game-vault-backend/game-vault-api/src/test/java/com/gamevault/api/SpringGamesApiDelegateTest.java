@@ -13,11 +13,13 @@ import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @ExtendWith(MockitoExtension.class)
 class SpringGamesApiDelegateTest {
@@ -43,10 +45,9 @@ class SpringGamesApiDelegateTest {
 
     @Test
     void shouldReturnNotFoundWhenGettingSingleGame() {
-        ResponseEntity<GameDetails> response = delegate.getGame(UUID.randomUUID());
-
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(response.getBody()).isNull();
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class, () -> delegate.getGame(UUID.randomUUID()));
+        assertThat(error.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -123,13 +124,13 @@ class SpringGamesApiDelegateTest {
         assertThat(game.getTitle()).isEqualTo("The Legend of Zelda: Ocarina of Time");
         assertThat(game.getPlatform()).isNotNull();
         assertThat(game.getPlatform().getName()).isEqualTo("Nintendo 64");
-        assertThat(game.getEdition().get()).isEqualTo("Player's Choice");
+        assertThat(game.getEdition()).isEqualTo("Player's Choice");
         assertThat(game.getRegion()).isEqualTo(Region.PAL);
         assertThat(game.getFormat()).isEqualTo(GameFormat.PHYSICAL);
-        assertThat(game.getCondition().get()).isEqualTo(ItemCondition.GOOD);
+        assertThat(game.getCondition()).isEqualTo(ItemCondition.GOOD);
         assertThat(game.getHasBox()).isTrue();
         assertThat(game.getHasManual()).isTrue();
         assertThat(game.getStatus()).isEqualTo(GameStatus.COMPLETED);
-        assertThat(game.getCurrency()).isEqualTo("EUR");
+        assertThat(game.getAcquisition().getPrice().getCurrency()).isEqualTo("EUR");
     }
 }

@@ -152,13 +152,11 @@
                             <configOptions>
                                 <delegatePattern>true</delegatePattern>
                                 <useOptional>true</useOptional>
+                                <openApiNullable>false</openApiNullable>
                                 <useSpringController>true</useSpringController>
                                 <useTags>true</useTags>
                                 <useJakartaEe>true</useJakartaEe>
                             </configOptions>
-                            <typeMappings>
-                                <typeMapping>number=float</typeMapping>
-                            </typeMappings>
                             <generateApiTests>false</generateApiTests>
                             <generateModelTests>false</generateModelTests>
                         </configuration>
