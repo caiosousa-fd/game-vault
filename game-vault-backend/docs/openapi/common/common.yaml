@@ -103,7 +103,10 @@ components:
       name: sort
       in: query
       required: false
-      description: Sort field followed by direction.
+      description: |
+        Sort field followed by direction. Missing values come last and ties use id ascending.
+        purchaseDate sorts by acquisition date. purchasePrice groups by currency code
+        ascending before sorting amounts within each currency, without conversion.
       schema:
         type: string
         default: createdAt,desc

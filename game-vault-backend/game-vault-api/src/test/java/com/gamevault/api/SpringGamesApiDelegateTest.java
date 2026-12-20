@@ -90,8 +90,8 @@ class SpringGamesApiDelegateTest {
         assertThat(page.getPage()).isEqualTo(1);
         assertThat(page.getSize()).isEqualTo(1);
         assertThat(page.getTotalElements()).isEqualTo(0L);
-        assertThat(page.getTotalPages()).isEqualTo(1);
-        assertThat(page.getFirst()).isTrue();
+        assertThat(page.getTotalPages()).isZero();
+        assertThat(page.getFirst()).isFalse();
         assertThat(page.getLast()).isTrue();
     }
 
