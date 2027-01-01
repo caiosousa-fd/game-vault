@@ -3,32 +3,50 @@
 </p>
 
 <p align="center">
-  A personal game and console collection catalogue built with Java and React.
+  A personal game and console catalogue designed to work offline on Android, iOS and the web.
 </p>
 
-## About the project
+## What is Game Vault?
 
-Game Vault is a responsive web application for recording, browsing, searching, and managing a personal video-game collection.
+Before buying a game, a collector can ask *“Do I already own this edition for this platform?”* Game Vault is designed to answer that question offline.
 
-The application answers practical questions such as:
+The catalogue tracks individual copies. A boxed copy and a digital copy of the same game can have different prices, regions and play statuses. Each physical console also has its own record, so selling one console leaves the games for that platform in the collection.
 
-- Do I already own this game?
-- Which platform and edition do I own?
-- Is my copy physical or digital?
-- Does the physical copy include its original box and manual?
-- Which consoles, models, and variants are in my collection?
-- How many games do I own for each platform?
-- How much have I spent on the collection?
+The goal is to browse, edit and search the collection, check which physical copies include a box or manual, and see spending by currency, even without an internet connection. Each installation owns its data. No account or hosted service is required by the design.
 
-The project is also intended as a focused portfolio exercise in designing a Java REST API and connecting it to a simple, responsive frontend.
+## Project status
 
-## Objective
+Development starts with the Java backend. The domain model and the [Games REST contract](game-vault-backend/docs/openapi/openapi.yaml) are in place. The Spring Boot API currently uses sample responses. **Changes made through the API are not saved.**
 
-Build a maintainable catalogue with a completely separated backend and frontend:
+The next milestone is to save a game locally and retrieve it after restarting the app in airplane mode. The [architecture decision](docs/architecture.md) describes the platform experiments and acceptance criteria.
 
-- The backend owns collection data, validation, business rules, persistence, search, and statistics.
-- The frontend consumes the backend through a versioned JSON REST API.
-- The interface works in desktop and mobile browsers.
-- A future PWA version can be installed on supported devices.
+| Project | Responsibility | Status |
+| --- | --- | --- |
+| [game-vault-backend](game-vault-backend/) | Java domain, use cases, persistence ports and JVM REST adapter | Domain and simulated Games API available |
+| `game-vault-frontend` | Shared React and TypeScript interface | Planned |
+| `game-vault-launcher` | Startup, local Capacitor plugins, web integration and packaging | Planned |
 
-The first release prioritizes a complete, tested catalogue over advanced integrations.
+## Run the backend
+
+Use JDK 25 and the included Maven Wrapper. The first build needs internet access to download build tools and dependencies.
+
+From the repository root, run the tests and package the application.
+
+```sh
+cd game-vault-backend
+./mvnw clean package
+```
+
+Start the JVM application from the same directory.
+
+```sh
+java -jar game-vault-application/target/game-vault-application-0.0.1-SNAPSHOT.jar
+```
+
+In another terminal, request the sample physical copy.
+
+```sh
+curl http://localhost:8080/games/e89ea45b-904f-44ed-8d1d-5a5d691d348a
+```
+
+The JVM application is useful for exercising the HTTP contract. The planned mobile apps will call local use cases through the launcher and will work without this process.
