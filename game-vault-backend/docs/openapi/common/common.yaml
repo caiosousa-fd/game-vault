@@ -161,3 +161,50 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+
+    AcquisitionType:
+      type: string
+      enum: [PURCHASED, GIFTED, TRADED, UNKNOWN]
+
+    Money:
+      type: object
+      additionalProperties: false
+      required: [amount, currency]
+      properties:
+        amount:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+          description: Non-negative amount with at most two decimal places.
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: ISO 4217 currency code recognized by java.util.Currency.
+          example: EUR
+
+    AcquisitionDetails:
+      type: object
+      additionalProperties: false
+      required: [type]
+      description: Use UNKNOWN when no acquisition information is available.
+      properties:
+        type:
+          $ref: '#/components/schemas/AcquisitionType'
+        acquiredAt:
+          type: [string, 'null']
+          format: date
+          description: Optional date, no later than today on the server.
+        price:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+      if:
+        properties:
+          type: {const: PURCHASED}
+      then:
+        required: [price]
+        properties:
+          price: {type: object}
+      else:
+        properties:
+          price: {type: 'null'}
