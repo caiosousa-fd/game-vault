@@ -4,20 +4,38 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 class GamesHttpTest {
+    private static final String DIGITAL = """
+            {
+              "title": "Hades",
+              "platformId": "714ef6d3-d26f-4a2f-9013-b9a409370bf5",
+              "region": "REGION_FREE",
+              "format": "DIGITAL",
+              "status": "BACKLOG",
+              "acquisition": {"type": "GIFTED"}
+            }
+            """;
+
     private MockMvc mvc;
 
     @BeforeEach
@@ -33,6 +51,82 @@ class GamesHttpTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.errors." + name).exists());
+    }
+
+    @Test
+    void shouldReportAcquisitionErrorsByField() throws Exception {
+        String body = DIGITAL.replace("\"type\": \"GIFTED\"", """
+                "type": "PURCHASED",
+                "acquiredAt": "2999-01-01",
+                "price": {"amount": 1.234, "currency": "ZZZ"}
+                """);
+        mvc.perform(post("/games").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors['acquisition.acquiredAt']").exists())
+                .andExpect(jsonPath("$.errors['acquisition.price.amount']").exists())
+                .andExpect(jsonPath("$.errors['acquisition.price.currency']").exists());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"title", "edition"})
+    void shouldRejectUnicodeWhitespace(String field) throws Exception {
+        String body = DIGITAL.replace("\"Hades\"", "title".equals(field)
+                ? "\"\u2003\"" : "\"Hades\", \"edition\": \"\u2003\"");
+        mvc.perform(post("/games").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors." + field).exists());
+        mvc.perform(put("/games/e89ea45b-904f-44ed-8d1d-5a5d691d348a")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors." + field).exists());
+    }
+
+    @Test
+    void shouldAcceptIsoDateAndUppercaseUuid() throws Exception {
+        String body = DIGITAL.replace("714ef6d3-d26f-4a2f-9013-b9a409370bf5", "714EF6D3-D26F-4A2F-9013-B9A409370BF5")
+                .replace("\"type\"", "\"acquiredAt\": \"2024-02-29\", \"type\"");
+        mvc.perform(post("/games").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.acquisition.acquiredAt").value("2024-02-29"));
+        mvc.perform(put("/games/e89ea45b-904f-44ed-8d1d-5a5d691d348a")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk());
+    }
+
+    private static Stream<String> invalidRequests() {
+        return Stream.of(
+                "{",
+                DIGITAL.replace("DIGITAL", "INVALID"),
+                DIGITAL.replace("\"Hades\"", "123"),
+                DIGITAL.replace("\"Hades\"", "true"),
+                DIGITAL.replace("\"Hades\"", "1.5"),
+                DIGITAL.replace("\"title\"", "\"hasBox\": \"false\", \"title\""),
+                DIGITAL.replace("\"title\"", "\"hasManual\": 0, \"title\""),
+                DIGITAL.replace("\"type\"", "\"acquiredAt\": [2020, 1, 1], \"type\""),
+                DIGITAL.replace("\"type\"", "\"acquiredAt\": \"2025-02-29\", \"type\""),
+                DIGITAL.replace("\"type\": \"GIFTED\"", """
+                        "type": "PURCHASED", "price": {"amount": "12.30", "currency": "EUR"}
+                        """),
+                DIGITAL.replace("714ef6d3-d26f-4a2f-9013-b9a409370bf5", "cU7209JvSi+QE7mkCTcL9Q=="),
+                DIGITAL.replace("714ef6d3-d26f-4a2f-9013-b9a409370bf5", "1-1-1-1-1"),
+                DIGITAL.replace("\"title\"", "\"purchasePrice\": 99, \"title\""),
+                DIGITAL.replace("\"title\"", "\"hasBox\": null, \"title\""),
+                DIGITAL.replace("\"title\"", "\"hasManual\": null, \"title\""),
+                DIGITAL.replace("\"type\"", "\"unknown\": 1, \"type\"")
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidRequests")
+    void shouldRejectUnreadableOrUnsupportedInput(String body) throws Exception {
+        mvc.perform(post("/games").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").exists())
+                .andExpect(jsonPath("$.title").exists())
+                .andExpect(jsonPath("$.detail").exists())
+                .andExpect(jsonPath("$.instance").value("/games"))
+                .andExpect(jsonPath("$.errors.body").exists());
     }
 
     @Test
@@ -84,12 +178,15 @@ class GamesHttpTest {
     }
 
     @Test
-    void shouldIncludePurchaseInGameDetails() throws Exception {
+    void shouldIncludeAcquisitionInGameDetails() throws Exception {
         mvc.perform(get("/games/e89ea45b-904f-44ed-8d1d-5a5d691d348a"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.platform.name").value("PlayStation 3"))
-                .andExpect(jsonPath("$.purchasePrice").value(8.50))
-                .andExpect(jsonPath("$.currency").value("EUR"));
+                .andExpect(jsonPath("$.acquisition.type").value("PURCHASED"))
+                .andExpect(jsonPath("$.acquisition.acquiredAt").value("2026-07-18"))
+                .andExpect(jsonPath("$.acquisition.price.amount").value(8.50))
+                .andExpect(jsonPath("$.acquisition.price.currency").value("EUR"))
+                .andExpect(jsonPath("$.purchasePrice").doesNotExist());
     }
 
     @Test
@@ -101,5 +198,76 @@ class GamesHttpTest {
                 .andExpect(jsonPath("$.instance").value(path))
                 .andExpect(jsonPath("$.type").exists())
                 .andExpect(jsonPath("$.detail").exists());
+    }
+
+    @Test
+    void shouldCreateDigitalGift() throws Exception {
+        MvcResult result = mvc.perform(post("/games").contentType(MediaType.APPLICATION_JSON).content(DIGITAL))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.hasBox").value(false))
+                .andExpect(jsonPath("$.hasManual").value(false))
+                .andExpect(jsonPath("$.acquisition.type").value("GIFTED"))
+                .andExpect(jsonPath("$.platform.name").value("Nintendo Switch"))
+                .andReturn();
+        String id = com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.id");
+        assertThat(result.getResponse().getHeader("Location")).isEqualTo("/games/" + id);
+    }
+
+    @Test
+    void shouldReportMissingPhysicalFieldsAndPrice() throws Exception {
+        String body = DIGITAL.replace("DIGITAL", "PHYSICAL").replace("GIFTED", "PURCHASED");
+        mvc.perform(post("/games").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.condition").exists())
+                .andExpect(jsonPath("$.errors.hasBox").exists())
+                .andExpect(jsonPath("$.errors.hasManual").exists())
+                .andExpect(jsonPath("$.errors['acquisition.price']").exists());
+    }
+
+    @Test
+    void shouldApplyPhysicalAndPurchaseRulesToPut() throws Exception {
+        String body = DIGITAL.replace("DIGITAL", "PHYSICAL").replace("GIFTED", "PURCHASED");
+        mvc.perform(put("/games/e89ea45b-904f-44ed-8d1d-5a5d691d348a")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.condition").exists())
+                .andExpect(jsonPath("$.errors['acquisition.price']").exists());
+    }
+
+    @Test
+    void shouldRejectBlankTitle() throws Exception {
+        mvc.perform(post("/games").contentType(MediaType.APPLICATION_JSON).content(DIGITAL.replace("Hades", " ")))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.title").exists());
+    }
+
+    @Test
+    void shouldAcceptPhysicalPurchaseWithExplicitFalseFlags() throws Exception {
+        String body = """
+                {
+                  "title": "Hades",
+                  "platformId": "714ef6d3-d26f-4a2f-9013-b9a409370bf5",
+                  "format": "PHYSICAL", "region": "PAL", "status": "PLAYING",
+                  "condition": "GOOD", "hasBox": false, "hasManual": false,
+                  "coverUrl": "https://example.com/cover.jpg",
+                  "acquisition": {"type": "PURCHASED", "price": {"amount": 12.49, "currency": "EUR"}}
+                }
+                """;
+        mvc.perform(post("/games").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.hasBox").value(false))
+                .andExpect(jsonPath("$.acquisition.price.amount").value(12.49));
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidRequests")
+    void shouldRejectInvalidReplacement(String body) throws Exception {
+        mvc.perform(put("/games/e89ea45b-904f-44ed-8d1d-5a5d691d348a")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.body").exists());
     }
 }

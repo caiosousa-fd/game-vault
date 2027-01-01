@@ -13,6 +13,11 @@
     <artifactId>game-vault-api</artifactId>
 
     <dependencies>
+        <dependency>
+            <groupId>com</groupId>
+            <artifactId>game-vault-core</artifactId>
+        </dependency>
+
         <!-- External Dependencies -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

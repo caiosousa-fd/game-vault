@@ -12,15 +12,19 @@ public record AcquisitionDetails(
         Money price
 ) {
     public AcquisitionDetails {
-        if (acquiredAt != null && acquiredAt.isAfter(LocalDate.now())) {
+        if (!isValidAcquisitionDate(acquiredAt)) {
             throw new IllegalArgumentException("Acquisition date cannot be in the future");
         }
-        if (type == AcquisitionType.PURCHASED && price == null) {
+        if (type.requiresPrice() && price == null) {
             throw new IllegalArgumentException("Purchased items require a price");
         }
-        if (type != AcquisitionType.PURCHASED && price != null) {
+        if (!type.requiresPrice() && price != null) {
             throw new IllegalArgumentException("Only purchased items can have a price");
         }
+    }
+
+    public static boolean isValidAcquisitionDate(LocalDate date) {
+        return date == null || !date.isAfter(LocalDate.now());
     }
 
     public static AcquisitionDetails purchased(LocalDate acquiredAt, Money price) {

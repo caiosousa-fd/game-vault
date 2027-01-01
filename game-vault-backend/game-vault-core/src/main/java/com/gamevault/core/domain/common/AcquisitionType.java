@@ -4,5 +4,9 @@ public enum AcquisitionType {
     PURCHASED,
     GIFTED,
     TRADED,
-    UNKNOWN
+    UNKNOWN;
+
+    public boolean requiresPrice() {
+        return this == PURCHASED;
+    }
 }

@@ -9,13 +9,15 @@ public record Money(
         @NonNull BigDecimal amount,
         @NonNull Currency currency
 ) {
+    public static final int SCALE = 2;
+
     public Money {
         if (amount.signum() < 0) {
             throw new IllegalArgumentException("Amount cannot be negative");
         }
-        if (amount.scale() > 2) {
+        if (amount.scale() > SCALE) {
             throw new IllegalArgumentException("Amount cannot have more than two decimal places");
         }
-        amount = amount.setScale(2);
+        amount = amount.setScale(SCALE);
     }
 }
