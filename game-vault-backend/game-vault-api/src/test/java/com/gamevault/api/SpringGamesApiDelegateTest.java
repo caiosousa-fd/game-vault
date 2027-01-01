@@ -90,8 +90,8 @@ class SpringGamesApiDelegateTest {
         assertThat(page.getPage()).isEqualTo(1);
         assertThat(page.getSize()).isEqualTo(1);
         assertThat(page.getTotalElements()).isEqualTo(0L);
-        assertThat(page.getTotalPages()).isEqualTo(1);
-        assertThat(page.getFirst()).isTrue();
+        assertThat(page.getTotalPages()).isZero();
+        assertThat(page.getFirst()).isFalse();
         assertThat(page.getLast()).isTrue();
     }
 
@@ -123,10 +123,10 @@ class SpringGamesApiDelegateTest {
         assertThat(game.getTitle()).isEqualTo("The Legend of Zelda: Ocarina of Time");
         assertThat(game.getPlatform()).isNotNull();
         assertThat(game.getPlatform().getName()).isEqualTo("Nintendo 64");
-        assertThat(game.getEdition().get()).isEqualTo("Player's Choice");
+        assertThat(game.getEdition()).isEqualTo("Player's Choice");
         assertThat(game.getRegion()).isEqualTo(Region.PAL);
         assertThat(game.getFormat()).isEqualTo(GameFormat.PHYSICAL);
-        assertThat(game.getCondition().get()).isEqualTo(ItemCondition.GOOD);
+        assertThat(game.getCondition()).isEqualTo(ItemCondition.GOOD);
         assertThat(game.getHasBox()).isTrue();
         assertThat(game.getHasManual()).isTrue();
         assertThat(game.getStatus()).isEqualTo(GameStatus.COMPLETED);

@@ -80,6 +80,8 @@ components:
   examples:
     ValidationProblem:
       value:
+        type: urn:game-vault:http:400
+        instance: /games
         title: Validation failed
         status: 400
         detail: One or more fields are invalid.
@@ -89,18 +91,24 @@ components:
 
     GameNotFound:
       value:
+        type: urn:game-vault:http:404
+        instance: /games/e89ea45b-904f-44ed-8d1d-5a5d691d348a
         title: Game not found
         status: 404
         detail: No game exists with the supplied identifier.
 
     PlatformNotFound:
       value:
+        type: urn:game-vault:http:404
+        instance: /games
         title: Platform not found
         status: 404
         detail: No platform exists with the supplied identifier.
 
     InternalServerError:
       value:
+        type: urn:game-vault:http:500
+        instance: /games
         title: Internal server error
         status: 500
         detail: An unexpected error occurred.

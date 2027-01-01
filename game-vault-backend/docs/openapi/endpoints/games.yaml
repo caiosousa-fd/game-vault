@@ -2,7 +2,12 @@ get:
   tags:
     - games
   summary: Get games
-  description: Returns a paginated list of compact game summaries.
+  description: |
+    Each result represents one owned copy. All filters must match.
+    Physical filters (condition, hasBox and hasManual) exclude digital copies,
+    even for false values. Combining one with format=DIGITAL returns an empty page.
+    Unknown platform IDs and pages past the last result also return 200 with empty content.
+    A collection with no matches has zero pages. Page numbering starts at zero.
   operationId: getGames
   parameters:
     - $ref: '../common/common.yaml#/components/parameters/GameQuery'
