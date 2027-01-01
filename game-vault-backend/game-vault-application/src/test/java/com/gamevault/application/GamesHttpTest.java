@@ -56,6 +56,12 @@ class GamesHttpTest {
     }
 
     @Test
+    void shouldAcceptUppercaseGameId() throws Exception {
+        mvc.perform(get("/games/E89EA45B-904F-44ED-8D1D-5A5D691D348A"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void shouldReturnZeroBasedEmptyPage() throws Exception {
         mvc.perform(get("/games"))
                 .andExpect(status().isOk())
@@ -75,5 +81,25 @@ class GamesHttpTest {
                 .andExpect(jsonPath("$.page").value(2))
                 .andExpect(jsonPath("$.size").value(10))
                 .andExpect(jsonPath("$.first").value(false));
+    }
+
+    @Test
+    void shouldIncludePurchaseInGameDetails() throws Exception {
+        mvc.perform(get("/games/e89ea45b-904f-44ed-8d1d-5a5d691d348a"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.platform.name").value("PlayStation 3"))
+                .andExpect(jsonPath("$.purchasePrice").value(8.50))
+                .andExpect(jsonPath("$.currency").value("EUR"));
+    }
+
+    @Test
+    void shouldDescribeMissingCopy() throws Exception {
+        String path = "/games/00000000-0000-0000-0000-000000000000";
+        mvc.perform(get(path))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.instance").value(path))
+                .andExpect(jsonPath("$.type").exists())
+                .andExpect(jsonPath("$.detail").exists());
     }
 }

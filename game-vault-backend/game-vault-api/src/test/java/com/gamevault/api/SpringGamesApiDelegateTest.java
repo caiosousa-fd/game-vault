@@ -13,11 +13,13 @@ import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @ExtendWith(MockitoExtension.class)
 class SpringGamesApiDelegateTest {
@@ -43,10 +45,9 @@ class SpringGamesApiDelegateTest {
 
     @Test
     void shouldReturnNotFoundWhenGettingSingleGame() {
-        ResponseEntity<GameDetails> response = delegate.getGame(UUID.randomUUID());
-
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(response.getBody()).isNull();
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class, () -> delegate.getGame(UUID.randomUUID()));
+        assertThat(error.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test
