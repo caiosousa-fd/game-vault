@@ -9,8 +9,10 @@ import com.gamevault.api.openapi.model.GameUpsertRequest;
 import com.gamevault.api.openapi.model.ItemCondition;
 import com.gamevault.api.openapi.model.PlatformSummary;
 import com.gamevault.api.openapi.model.Region;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -28,6 +30,7 @@ import java.util.UUID;
  */
 @Service
 public class SpringGamesApiDelegate implements GamesApiDelegate {
+    private static final UUID SAMPLE_ID = UUID.fromString("e89ea45b-904f-44ed-8d1d-5a5d691d348a");
     private static final int DEFAULT_PAGE_SIZE = 20;
 
     @Override
@@ -42,7 +45,29 @@ public class SpringGamesApiDelegate implements GamesApiDelegate {
 
     @Override
     public ResponseEntity<GameDetails> getGame(UUID id) {
-        return ResponseEntity.notFound().build();
+        if (!SAMPLE_ID.equals(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No game exists with the supplied identifier.");
+        }
+        return ResponseEntity.ok(new GameDetails()
+                .id(id)
+                .title("LittleBigPlanet")
+                .platform(new PlatformSummary()
+                        .id(UUID.fromString("a32c65c0-6459-4a87-9640-2ea9bbbc26ac"))
+                        .name("PlayStation 3"))
+                .edition("Standard")
+                .region(Region.PAL)
+                .format(GameFormat.PHYSICAL)
+                .condition(ItemCondition.VERY_GOOD)
+                .hasBox(true)
+                .hasManual(true)
+                .status(GameStatus.COMPLETED)
+                .purchaseDate(LocalDate.parse("2026-07-18"))
+                .purchasePrice(new BigDecimal("8.50"))
+                .currency("EUR")
+                .coverUrl("https://example.com/covers/littlebigplanet.jpg")
+                .notes("Portuguese cover")
+                .createdAt(OffsetDateTime.parse("2026-08-22T10:15:30Z"))
+                .updatedAt(OffsetDateTime.parse("2026-08-22T10:15:30Z")));
     }
 
     @Override
