@@ -270,4 +270,29 @@ class GamesHttpTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.errors.body").exists());
     }
+
+    @Test
+    void shouldReplacePhysicalCopyWithDigitalGift() throws Exception {
+        String id = "e89ea45b-904f-44ed-8d1d-5a5d691d348a";
+        mvc.perform(put("/games/{id}", id).contentType(MediaType.APPLICATION_JSON).content(DIGITAL))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.createdAt").value("2026-08-22T10:15:30Z"))
+                .andExpect(jsonPath("$.format").value("DIGITAL"))
+                .andExpect(jsonPath("$.condition").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.acquisition.type").value("GIFTED"));
+    }
+
+    @Test
+    void shouldDistinguishMissingGameAndPlatform() throws Exception {
+        String missing = "00000000-0000-0000-0000-000000000000";
+        mvc.perform(put("/games/{id}", missing).contentType(MediaType.APPLICATION_JSON).content(DIGITAL))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("No game exists with the supplied identifier."));
+        String body = DIGITAL.replace("714ef6d3-d26f-4a2f-9013-b9a409370bf5", missing);
+        mvc.perform(put("/games/e89ea45b-904f-44ed-8d1d-5a5d691d348a")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("No platform exists with the supplied identifier."));
+    }
 }

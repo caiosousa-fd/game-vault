@@ -30,7 +30,9 @@ put:
   tags:
     - games
   summary: Update a game
-  description: Updates all editable fields of an existing game copy.
+  description: |
+    Replace every editable field of an existing copy. Omitted optional fields are cleared.
+    The path id and original creation timestamp are preserved. A missing copy is never created.
   operationId: updateGame
   requestBody:
     required: true
@@ -39,6 +41,12 @@ put:
         schema:
           $ref: '../requests/games.yaml#/components/schemas/GameUpsertRequest'
         examples:
+          tradedCopy:
+            $ref: '../requests/games.yaml#/components/examples/TradedGameRequest'
+          unknownAcquisition:
+            $ref: '../requests/games.yaml#/components/examples/UnknownGameRequest'
+          digitalGame:
+            $ref: '../requests/games.yaml#/components/examples/DigitalGameRequest'
           physicalGame:
             $ref: '../requests/games.yaml#/components/examples/PhysicalGameRequest'
   responses:
@@ -59,6 +67,11 @@ put:
         application/problem+json:
           schema:
             $ref: '../exceptions/exceptions.yaml#/components/schemas/ProblemDetails'
+          examples:
+            missingCopy:
+              $ref: '../exceptions/exceptions.yaml#/components/examples/GameNotFound'
+            missingPlatform:
+              $ref: '../exceptions/exceptions.yaml#/components/examples/PlatformNotFound'
     '500':
       $ref: '../exceptions/exceptions.yaml#/components/responses/InternalServerError'
 
