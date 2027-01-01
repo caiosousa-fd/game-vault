@@ -111,8 +111,21 @@ class SpringGamesApiDelegateTest {
     }
 
     @Test
-    void shouldUseSharedAcquisitionContractForUpdates() {
-        GameDetails updated = delegate.updateGame(UUID.randomUUID(), digitalGift()).getBody();
-        assertThat(updated.getAcquisition().getType()).isEqualTo(AcquisitionType.GIFTED);
+    void shouldReplaceEditableFieldsAndKeepIdentity() {
+        UUID id = UUID.fromString("e89ea45b-904f-44ed-8d1d-5a5d691d348a");
+        GameDetails before = delegate.getGame(id).getBody();
+        ResponseEntity<GameDetails> response = delegate.updateGame(id, digitalGift());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        GameDetails game = response.getBody();
+        assertThat(game.getId()).isEqualTo(id);
+        assertThat(game.getCreatedAt()).isEqualTo(before.getCreatedAt());
+        assertThat(game.getTitle()).isEqualTo("Hades");
+        assertThat(game.getEdition()).isNull();
+        assertThat(game.getCondition()).isNull();
+        assertThat(game.getNotes()).isNull();
+        assertThat(game.getHasBox()).isFalse();
+        assertThat(game.getHasManual()).isFalse();
+        assertThat(game.getAcquisition().getPrice()).isNull();
     }
 }
