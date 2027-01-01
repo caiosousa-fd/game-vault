@@ -41,7 +41,8 @@ class SpringGamesApiDelegateTest {
 
     @Test
     void shouldReturnNoContentWhenDeletingGame() {
-        ResponseEntity<Void> response = delegate.deleteGame(UUID.randomUUID());
+        ResponseEntity<Void> response = delegate.deleteGame(
+                UUID.fromString("e89ea45b-904f-44ed-8d1d-5a5d691d348a"));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(response.getBody()).isNull();

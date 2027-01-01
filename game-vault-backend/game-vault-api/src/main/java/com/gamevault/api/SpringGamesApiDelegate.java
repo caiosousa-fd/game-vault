@@ -76,6 +76,7 @@ public class SpringGamesApiDelegate implements GamesApiDelegate {
 
     @Override
     public ResponseEntity<Void> deleteGame(UUID id) {
+        requireSampleCopy(id);
         return ResponseEntity.noContent().build();
     }
 
