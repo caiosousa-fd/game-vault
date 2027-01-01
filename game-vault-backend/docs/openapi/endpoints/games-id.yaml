@@ -79,13 +79,29 @@ delete:
   tags:
     - games
   summary: Delete a game
-  description: Deletes only the selected game copy.
+  description: |
+    Delete only the copy identified by id. Leave other copies of the same title
+    and the platform untouched. A subsequent deletion of an absent copy returns 404.
   operationId: deleteGame
   responses:
     '204':
       description: Game deleted. The response has no body.
     '400':
-      $ref: '../exceptions/exceptions.yaml#/components/responses/BadRequest'
+      description: The copy identifier is not a UUID.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../exceptions/exceptions.yaml#/components/schemas/ValidationProblemDetails'
+          examples:
+            invalidId:
+              value:
+                type: urn:game-vault:http:400
+                title: Bad Request
+                status: 400
+                detail: Invalid request parameter.
+                instance: /games/invalid
+                errors:
+                  id: Invalid value.
     '404':
       $ref: '../exceptions/exceptions.yaml#/components/responses/GameNotFound'
     '500':
